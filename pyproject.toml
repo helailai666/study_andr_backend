@@ -1,0 +1,26 @@
+[project]
+name = "study-andr-backend"
+version = "0.1.0"
+description = ""
+authors = [
+    {name = "ZhuCX1125",email = "1798757340@qq.com"}
+]
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi (>=0.124.4,<0.125.0)",
+    "uvicorn (>=0.38.0,<0.39.0)",
+    "sqlalchemy (>=2.0.45,<3.0.0)",
+    "pymysql (>=1.1.2,<2.0.0)",
+    "pydantic-settings (>=2.12.0,<3.0.0)",
+    "jwt (>=1.4.0,<2.0.0)",
+    "pydantic[email] (>=2.12.5,<3.0.0)",
+    "passlib (>=1.7.4,<2.0.0)",
+    "bcrypt (>=5.0.0,<6.0.0)",
+    "argon2-cffi (>=25.1.0,<26.0.0)"
+]
+
+
+[build-system]
+requires = ["poetry-core>=2.0.0,<3.0.0"]
+build-backend = "poetry.core.masonry.api"
