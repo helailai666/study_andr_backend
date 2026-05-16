@@ -2,7 +2,7 @@
 from passlib.context import CryptContext
 from datetime import datetime, timedelta
 from core.config import settings
-import jwt
+import jwt as pyjwt
 
 
 ALGORITHM = "HS256"
@@ -35,7 +35,7 @@ def create_access_token(data: dict):
     to_encode = data.copy()
     expire = datetime.utcnow() + timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
     to_encode.update({"exp": expire})
-    return jwt.encode(to_encode, settings.JWT_SECRET, algorithm=ALGORITHM)
+    return pyjwt.encode(to_encode, settings.JWT_SECRET, algorithm=ALGORITHM)
 
 def decode_access_token(token: str):
-    return jwt.decode(token,  settings.JWT_SECRET, algorithms=[ALGORITHM])
+    return pyjwt.decode(token, settings.JWT_SECRET, algorithms=[ALGORITHM])

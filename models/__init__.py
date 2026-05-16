@@ -1,2 +1,9 @@
 from models.user import User
-# 后续新增模型，都在这里导入
+from models.merchant import Merchant
+from models.category import Category
+from models.commodity import Commodity
+from models.cart import Cart
+from models.order import Order
+from models.order_item import OrderItem
+from models.evaluate import CommodityEvaluate
+from models.user_address import UserAddress

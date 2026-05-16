@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>商家管理</title>
+    <meta name="renderer" content="webkit">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+    <link rel="stylesheet" href="https://unpkg.com/layui@2.8.18/dist/css/layui.css">
+</head>
+<body>
+    <div class="layui-container" style="padding: 20px;">
+        <h2>商家管理</h2>
+        
+        <!-- 搜索栏 -->
+        <div class="layui-row" style="margin-top: 20px;">
+            <div class="layui-col-md12">
+                <form class="layui-form" lay-filter="searchForm">
+                    <div class="layui-form-item">
+                        <div class="layui-inline">
+                            <label class="layui-form-label">状态筛选</label>
+                            <div class="layui-input-inline">
+                                <select name="status" lay-filter="status">
+                                    <option value="">全部</option>
+                                    <option value="0">审核中</option>
+                                    <option value="1">正常</option>
+                                    <option value="2">锁定</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="layui-inline">
+                            <button class="layui-btn" lay-submit lay-filter="searchBtn">搜索</button>
+                            <button type="reset" class="layui-btn layui-btn-primary">重置</button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- 数据表格 -->
+        <table class="layui-hide" id="merchantTable" lay-filter="merchantTable"></table>
+    </div>
+
+    <!-- 操作列模板 -->
+    <script type="text/html" id="toolbar">
+        <div class="layui-btn-container">
+            <button class="layui-btn layui-btn-sm" lay-event="refresh">刷新</button>
+        </div>
+    </script>
+
+    <script type="text/html" id="statusTpl">
+        {{# if(d.status === 0){ }}
+            <span class="layui-badge layui-bg-orange">审核中</span>
+        {{# } else if(d.status === 1){ }}
+            <span class="layui-badge layui-bg-green">正常</span>
+        {{# } else if(d.status === 2){ }}
+            <span class="layui-badge layui-bg-red">锁定</span>
+        {{# } }}
+    </script>
+
+    <script type="text/html" id="operationTpl">
+        {{# if(d.status === 0){ }}
+            <a class="layui-btn layui-btn-xs" lay-event="approve">通过</a>
+            <a class="layui-btn layui-btn-danger layui-btn-xs" lay-event="reject">拒绝</a>
+        {{# } else if(d.status === 1){ }}
+            <a class="layui-btn layui-btn-danger layui-btn-xs" lay-event="reject">锁定</a>
+        {{# } else if(d.status === 2){ }}
+            <a class="layui-btn layui-btn-xs" lay-event="approve">解锁</a>
+        {{# } }}
+    </script>
+
+    <script src="https://unpkg.com/layui@2.8.18/dist/layui.js"></script>
+    <script>
+        layui.use(['table', 'form', 'layer'], function(){
+            var table = layui.table;
+            var form = layui.form;
+            var layer = layui.layer;
+
+            var token = localStorage.getItem('admin_token');
+
+            // 渲染表格
+            table.render({
+                elem: '#merchantTable',
+                url: '/api/v1/admin/merchant/list',
+                headers: {
+                    'Authorization': 'Bearer ' + token
+                },
+                toolbar: '#toolbar',
+                defaultToolbar: ['filter', 'exports', 'print'],
+                cols: [[
+                    {field: 'id', title: 'ID', width: 80, sort: true},
+                    {field: 'm_username', title: '用户名', width: 150},
+                    {field: 'name', title: '商家名称', width: 200},
+                    {field: 'phone', title: '联系方式', width: 140},
+                    {field: 'opening_hours', title: '营业时间', width: 160},
+                    {field: 'tags', title: '标签', width: 160},
+                    {field: 'address', title: '地址', width: 220},
+                    {field: 'min_order_amount', title: '起送价', width: 100},
+                    {field: 'delivery_fee', title: '配送费', width: 100},
+                    {field: 'status', title: '状态', width: 120, templet: '#statusTpl'},
+                    {field: 'create_time', title: '创建时间', width: 180, sort: true},
+                    {title: '操作', width: 200, toolbar: '#operationTpl', fixed: 'right'}
+                ]],
+                page: true,
+                limit: 20,
+                limits: [10, 20, 50, 100]
+            });
+
+            // 工具栏事件
+            table.on('toolbar(merchantTable)', function(obj){
+                if(obj.event === 'refresh'){
+                    table.reload('merchantTable');
+                }
+            });
+
+            // 行工具事件
+            table.on('tool(merchantTable)', function(obj){
+                var data = obj.data;
+                if(obj.event === 'approve'){
+                    layer.confirm('确定通过审核？', function(index){
+                        fetch('/api/v1/admin/merchant/approve/' + data.id, {
+                            method: 'POST',
+                            headers: {
+                                'Authorization': 'Bearer ' + token
+                            }
+                        })
+                        .then(res => res.json())
+                        .then(result => {
+                            layer.msg('操作成功', {icon: 1});
+                            table.reload('merchantTable');
+                            layer.close(index);
+                        })
+                        .catch(err => {
+                            layer.msg('操作失败', {icon: 2});
+                        });
+                    });
+                } else if(obj.event === 'reject'){
+                    layer.confirm('确定拒绝/锁定该商家？', function(index){
+                        fetch('/api/v1/admin/merchant/reject/' + data.id, {
+                            method: 'POST',
+                            headers: {
+                                'Authorization': 'Bearer ' + token
+                            }
+                        })
+                        .then(res => res.json())
+                        .then(result => {
+                            layer.msg('操作成功', {icon: 1});
+                            table.reload('merchantTable');
+                            layer.close(index);
+                        })
+                        .catch(err => {
+                            layer.msg('操作失败', {icon: 2});
+                        });
+                    });
+                }
+            });
+
+            // 搜索
+            form.on('submit(searchBtn)', function(data){
+                table.reload('merchantTable', {
+                    where: data.field,
+                    page: {
+                        curr: 1
+                    }
+                });
+                return false;
+            });
+        });
+    </script>
+</body>
+</html>
+

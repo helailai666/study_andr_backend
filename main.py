@@ -3,11 +3,14 @@
 import logging
 import time
 from fastapi import FastAPI, Request
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, HTMLResponse, FileResponse
+from fastapi.staticfiles import StaticFiles
+from jinja2 import Template
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
+import os
 
-from api.v1.router import api_router
+from api.v1.router import api_router as v1_router
 from core.db_init import init_db
 from core.database import engine
 from core.config import settings
@@ -35,10 +38,66 @@ app = FastAPI(
 # -------------------------
 # 注册路由
 # -------------------------
+# 支持 /api/v1/* 路径
 app.include_router(
-    api_router,
+    v1_router,
     prefix="/api/v1"
 )
+# 支持 /api/* 路径（兼容安卓端）
+app.include_router(
+    v1_router,
+    prefix="/api"
+)
+
+# -------------------------
+# 静态文件和模板
+# -------------------------
+# 创建必要的目录
+os.makedirs("static", exist_ok=True)
+os.makedirs("templates", exist_ok=True)
+
+# 挂载静态文件
+if os.path.exists("static"):
+    app.mount("/static", StaticFiles(directory="static"), name="static")
+
+# -------------------------
+# 管理后台页面路由
+# -------------------------
+def read_template(filename: str) -> str:
+    """读取模板文件"""
+    template_path = os.path.join("templates", filename)
+    if os.path.exists(template_path):
+        with open(template_path, "r", encoding="utf-8") as f:
+            return f.read()
+    return f"<h1>Template {filename} not found</h1>"
+
+@app.get("/admin/login.html", response_class=HTMLResponse)
+async def admin_login(request: Request):
+    return HTMLResponse(content=read_template("admin/login.html"))
+
+@app.get("/admin/index.html", response_class=HTMLResponse)
+async def admin_index(request: Request):
+    return HTMLResponse(content=read_template("admin/index.html"))
+
+@app.get("/admin/dashboard.html", response_class=HTMLResponse)
+async def admin_dashboard(request: Request):
+    return HTMLResponse(content=read_template("admin/dashboard.html"))
+
+@app.get("/admin/merchant.html", response_class=HTMLResponse)
+async def admin_merchant(request: Request):
+    return HTMLResponse(content=read_template("admin/merchant.html"))
+
+@app.get("/admin/user.html", response_class=HTMLResponse)
+async def admin_user(request: Request):
+    return HTMLResponse(content=read_template("admin/user.html"))
+
+@app.get("/admin/order.html", response_class=HTMLResponse)
+async def admin_order(request: Request):
+    return HTMLResponse(content=read_template("admin/order.html"))
+
+@app.get("/admin/commodity.html", response_class=HTMLResponse)
+async def admin_commodity(request: Request):
+    return HTMLResponse(content=read_template("admin/commodity.html"))
 
 # -------------------------
 # 启动事件：数据库健康检查（带重试）

@@ -10,4 +10,5 @@ class User(BaseModel):
     email = Column(String(100), unique=True, nullable=False)
     remark = Column(String(255),nullable=True)
     status = Column(Integer)
+    avatar = Column(String(255), nullable=True)
     

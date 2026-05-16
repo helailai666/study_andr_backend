@@ -1,9 +1,9 @@
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 
-from api.deps import get_db
-from schemas.user import UserCreate,UserOut
-from services.user_service import create_user
+from core.database import get_db
+from schemas.user import UserCreate,UserOut, UserUpdate
+from crud.user import create_user, get_user_by_email, update_user
 from core.security import get_password_hash
 
 router = APIRouter(prefix="/users", tags=["Users"])
@@ -19,3 +19,18 @@ def register_user(user: UserCreate, db: Session = Depends(get_db)):
     if existing:
         raise HTTPException(status_code=400, detail="Email already registered")
     return create_user(db, user)
+
+@router.post("/profile/update")
+def update_profile(
+    update: UserUpdate,
+    user_id: int = Query(..., description="用户ID"),
+    db: Session = Depends(get_db)
+):
+    result = update_user(db, user_id, update)
+    if not result:
+        raise HTTPException(status_code=404, detail="User not found")
+    return {
+        "code": 200,
+        "message": "success",
+        "data": UserOut.from_orm_with_datetime(result).model_dump(by_alias=True)
+    }

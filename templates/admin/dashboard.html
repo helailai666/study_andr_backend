@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>数据看板</title>
+    <meta name="renderer" content="webkit">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+    <link rel="stylesheet" href="https://unpkg.com/layui@2.8.18/dist/css/layui.css">
+</head>
+<body>
+    <div class="layui-container" style="padding: 20px;">
+        <h2>数据统计</h2>
+        
+        <!-- 统计卡片 -->
+        <div class="layui-row layui-col-space15" style="margin-top: 20px;">
+            <div class="layui-col-md3">
+                <div class="layui-card">
+                    <div class="layui-card-body">
+                        <div style="font-size: 14px; color: #666;">总商家数</div>
+                        <div style="font-size: 32px; font-weight: bold; color: #1E9FFF; margin-top: 10px;" id="totalMerchants">-</div>
+                    </div>
+                </div>
+            </div>
+            <div class="layui-col-md3">
+                <div class="layui-card">
+                    <div class="layui-card-body">
+                        <div style="font-size: 14px; color: #666;">总用户数</div>
+                        <div style="font-size: 32px; font-weight: bold; color: #5FB878; margin-top: 10px;" id="totalUsers">-</div>
+                    </div>
+                </div>
+            </div>
+            <div class="layui-col-md3">
+                <div class="layui-card">
+                    <div class="layui-card-body">
+                        <div style="font-size: 14px; color: #666;">总订单数</div>
+                        <div style="font-size: 32px; font-weight: bold; color: #FFB800; margin-top: 10px;" id="totalOrders">-</div>
+                    </div>
+                </div>
+            </div>
+            <div class="layui-col-md3">
+                <div class="layui-card">
+                    <div class="layui-card-body">
+                        <div style="font-size: 14px; color: #666;">总营业额</div>
+                        <div style="font-size: 32px; font-weight: bold; color: #FF5722; margin-top: 10px;" id="totalRevenue">-</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 今日统计 -->
+        <div class="layui-row layui-col-space15" style="margin-top: 20px;">
+            <div class="layui-col-md6">
+                <div class="layui-card">
+                    <div class="layui-card-header">今日统计</div>
+                    <div class="layui-card-body">
+                        <div style="padding: 10px 0;">
+                            <span>今日订单：</span>
+                            <span id="todayOrders" style="font-weight: bold;">-</span>
+                        </div>
+                        <div style="padding: 10px 0;">
+                            <span>今日营业额：</span>
+                            <span id="todayRevenue" style="font-weight: bold; color: #FF5722;">-</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="layui-col-md6">
+                <div class="layui-card">
+                    <div class="layui-card-header">待审核商家</div>
+                    <div class="layui-card-body">
+                        <div style="padding: 10px 0;">
+                            <span>待审核数量：</span>
+                            <span id="pendingMerchants" style="font-weight: bold; color: #FFB800;">-</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://unpkg.com/layui@2.8.18/dist/layui.js"></script>
+    <script>
+        layui.use(['layer'], function(){
+            var layer = layui.layer;
+
+            // 获取统计数据
+            function loadStats() {
+                var token = localStorage.getItem('admin_token');
+                
+                // 获取商家统计
+                fetch('/api/v1/admin/merchant/list?limit=1000', {
+                    headers: {
+                        'Authorization': 'Bearer ' + token
+                    }
+                })
+                .then(res => res.json())
+                .then(data => {
+                    var total = data.length || 0;
+                    var pending = data.filter(m => m.status === 0).length || 0;
+                    document.getElementById('totalMerchants').textContent = total;
+                    document.getElementById('pendingMerchants').textContent = pending;
+                });
+
+                // 获取用户统计
+                fetch('/api/v1/admin/user/list?limit=1000', {
+                    headers: {
+                        'Authorization': 'Bearer ' + token
+                    }
+                })
+                .then(res => res.json())
+                .then(data => {
+                    document.getElementById('totalUsers').textContent = data.length || 0;
+                });
+
+                // 获取订单统计
+                fetch('/api/v1/admin/order/list?limit=1000', {
+                    headers: {
+                        'Authorization': 'Bearer ' + token
+                    }
+                })
+                .then(res => res.json())
+                .then(data => {
+                    var total = data.length || 0;
+                    var today = new Date().toISOString().split('T')[0];
+                    var todayOrders = data.filter(o => o.create_time && o.create_time.startsWith(today)).length;
+                    var todayRevenue = data.filter(o => o.create_time && o.create_time.startsWith(today))
+                        .reduce((sum, o) => sum + (o.amount || 0), 0);
+                    var totalRevenue = data.reduce((sum, o) => sum + (o.amount || 0), 0);
+                    
+                    document.getElementById('totalOrders').textContent = total;
+                    document.getElementById('todayOrders').textContent = todayOrders;
+                    document.getElementById('todayRevenue').textContent = '¥' + todayRevenue.toFixed(2);
+                    document.getElementById('totalRevenue').textContent = '¥' + totalRevenue.toFixed(2);
+                })
+                .catch(err => {
+                    console.error('加载统计数据失败:', err);
+                });
+            }
+
+            loadStats();
+            // 每30秒刷新一次
+            setInterval(loadStats, 30000);
+        });
+    </script>
+</body>
+</html>
+
